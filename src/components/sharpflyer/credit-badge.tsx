@@ -49,18 +49,27 @@ export function CreditBadge({
           data-testid="credit-badge"
           data-state={isEmpty ? "empty" : isLow ? "low" : "normal"}
           className={cn(
-            "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-callout transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+            "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-small font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
             isEmpty
-              ? "bg-danger-tint text-danger-text"
+              ? "border-transparent bg-danger-tint text-danger-text"
               : isLow
-                ? "bg-warning-tint text-warning"
-                : "bg-surface text-foreground hover:bg-surface-2",
+                ? "border-transparent bg-warning-tint text-warning"
+                : "border-border bg-background text-foreground hover:bg-surface",
             className,
           )}
         >
-          <Coins className="size-4 shrink-0" strokeWidth={1.75} />
+          <Coins
+            className={cn(
+              "size-4 shrink-0",
+              !isEmpty && !isLow && "text-brand-text",
+            )}
+            strokeWidth={1.75}
+          />
           <span className="tabular font-medium" data-testid="credit-badge-count">
             {balance}
+          </span>
+          <span className="hidden text-caption font-medium sm:inline">
+            {balance === 1 ? "credit" : "credits"}
           </span>
         </button>
       </SheetTrigger>

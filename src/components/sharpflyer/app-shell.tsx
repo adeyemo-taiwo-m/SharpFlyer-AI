@@ -2,22 +2,23 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Coins,
+  CreditCard,
   Files,
   Home,
   LayoutTemplate,
+  LogOut,
   Palette,
   Plus,
   Settings,
+  Wand,
 } from "lucide-react";
 
+import { signOutAction } from "@/app/actions/flyers";
 import { CreditBadge } from "@/components/sharpflyer/credit-badge";
 import { SharpFlyerLogo } from "@/components/sharpflyer/logo";
-import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 
@@ -52,11 +53,10 @@ const MOBILE_TABS = [
 const DESKTOP_NAV = [
   { href: "/app", label: "Home", icon: Home, matchExact: true },
   { href: "/app/templates", label: "Templates", icon: LayoutTemplate, matchExact: false },
-  { href: "/app/create", label: "Create", icon: Plus, matchExact: false },
+  { href: "/app/billing", label: "Billing", icon: CreditCard, matchExact: false },
+  { href: "/app/create", label: "Create", icon: Wand, matchExact: false },
   { href: "/app/flyers", label: "My flyers", icon: Files, matchExact: false },
   { href: "/app/brand", label: "Brand", icon: Palette, matchExact: false },
-  { href: "/app/billing", label: "Billing", icon: Coins, matchExact: false },
-  { href: "/app/settings", label: "Account", icon: Settings, matchExact: false },
 ] as const;
 
 function resolvePageTitle(pathname: string): {
@@ -94,14 +94,23 @@ function resolvePageTitle(pathname: string): {
   return { title: "Home", isEditor: false };
 }
 
+function getInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "SF";
+  if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase();
+  return `${words[0]![0] ?? ""}${words[1]![0] ?? ""}`.toUpperCase();
+}
+
 export function AppShell({
   initialBalance,
   userEmail,
+  accountName,
   needsOnboarding,
   children,
 }: {
   initialBalance: number;
   userEmail: string;
+  accountName?: string | null;
   needsOnboarding: boolean;
   children: React.ReactNode;
 }) {
@@ -112,7 +121,9 @@ export function AppShell({
   const [creditSheetOpen, setCreditSheetOpen] = React.useState(false);
 
   const { title, backHref, isEditor } = resolvePageTitle(pathname);
-  const creditLabel = creditBalance === 1 ? "1 credit" : `${creditBalance} credits`;
+  const displayName = accountName?.trim() || userEmail.split("@")[0] || "Account";
+  const initials = getInitials(displayName);
+  const isHomeRoute = pathname === "/app";
 
   const openCreditSheet = React.useCallback(() => {
     setCreditSheetOpen(true);
@@ -132,23 +143,23 @@ export function AppShell({
         openCreditSheet,
       }}
     >
-      <div className="flex min-h-dvh w-full flex-col bg-background text-foreground lg:flex-row">
+      <div className="flex min-h-dvh w-full flex-col bg-background text-foreground lg:flex-row lg:bg-surface">
         <Toaster />
 
         {/* Desktop Left Sidebar (248px at lg+) */}
         <aside
           aria-label="Sidebar navigation"
-          className="hidden w-[248px] shrink-0 flex-col justify-between border-r border-border bg-background p-5 lg:flex"
+          className="hidden w-[248px] shrink-0 flex-col justify-between bg-surface p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh"
         >
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-7">
             <Link
               href="/app"
-              className="inline-flex items-center rounded-lg py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-12 items-center rounded-xl px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <SharpFlyerLogo size={28} />
+              <SharpFlyerLogo size={28} variant="accent" />
             </Link>
 
-            <nav aria-label="Primary" className="flex flex-col gap-1">
+            <nav aria-label="Primary" className="flex flex-col gap-2">
               {DESKTOP_NAV.map((item) => {
                 const Icon = item.icon;
                 const active = item.matchExact
@@ -160,13 +171,19 @@ export function AppShell({
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-10 items-center gap-3 rounded-[10px] px-3 text-callout transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "relative flex h-11 items-center gap-3 rounded-xl px-3.5 text-small transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
-                        ? "bg-surface font-semibold text-foreground"
-                        : "text-muted-foreground hover:bg-surface hover:text-foreground",
+                        ? "bg-info-tint font-semibold text-brand-text"
+                        : "font-medium text-muted-foreground hover:bg-surface-2 hover:text-foreground",
                     )}
                   >
-                    <Icon className="size-5 shrink-0" strokeWidth={1.75} />
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-1 top-2.5 h-6 w-[3px] rounded-full bg-brand"
+                      />
+                    )}
+                    <Icon className="size-4 shrink-0" strokeWidth={1.75} />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -174,40 +191,48 @@ export function AppShell({
             </nav>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-caption text-muted-foreground">Credits left</span>
-              <span
-                className={cn(
-                  "tabular text-callout font-semibold",
-                  creditBalance === 0
-                    ? "text-danger-text"
-                    : creditBalance <= 3
-                      ? "text-warning"
-                      : "text-foreground",
-                )}
-              >
-                {creditLabel}
-              </span>
-            </div>
-            <p className="truncate text-caption text-muted-foreground" title={userEmail}>
-              {userEmail}
-            </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full"
-              onClick={openCreditSheet}
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background p-2.5">
+            <Link
+              href="/app/settings"
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Buy credits
-            </Button>
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-info-tint text-micro font-semibold text-brand-text"
+              >
+                {initials}
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-caption font-semibold text-foreground">
+                  {displayName}
+                </span>
+                <span className="truncate text-micro text-muted-foreground" title={userEmail}>
+                  {userEmail}
+                </span>
+              </span>
+            </Link>
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                aria-label="Sign out"
+                title="Sign out"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <LogOut className="size-4" strokeWidth={1.75} />
+              </button>
+            </form>
           </div>
         </aside>
 
         {/* Main Content Column */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col bg-background lg:my-3 lg:mr-3 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-border">
           {/* Top App Bar (56px mobile / 64px desktop) */}
-          <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-5 lg:h-16 lg:px-10">
+          <header
+            className={cn(
+              "sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-border px-5 lg:h-16 lg:px-10",
+              isHomeRoute ? "bg-info-tint" : "bg-background",
+            )}
+          >
             <div className="flex min-w-0 items-center gap-3">
               {backHref ? (
                 <Link
@@ -223,7 +248,7 @@ export function AppShell({
                   aria-label="SharpFlyer home"
                   className="inline-flex items-center lg:hidden"
                 >
-                  <SharpFlyerLogo size={24} showWordmark={false} />
+                  <SharpFlyerLogo size={24} showWordmark={false} variant="accent" />
                 </Link>
               )}
               <span className="truncate text-body-strong text-foreground">
@@ -272,7 +297,7 @@ export function AppShell({
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 py-1.5 text-micro transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    active ? "text-foreground font-semibold" : "text-muted-foreground",
+                    active ? "text-brand-text font-semibold" : "text-muted-foreground",
                   )}
                 >
                   <Icon className="size-6 shrink-0" strokeWidth={active ? 2.25 : 1.75} />
