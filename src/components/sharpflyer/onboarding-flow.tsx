@@ -40,7 +40,7 @@ export function OnboardingFlow() {
       setError(result.error.message);
       return;
     }
-    router.push(`/app/templates?category=${encodeURIComponent(businessType === "solar" ? "solar" : "all")}`);
+    router.push("/app");
     router.refresh();
   }
 

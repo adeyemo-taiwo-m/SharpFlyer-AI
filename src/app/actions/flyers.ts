@@ -91,7 +91,7 @@ export async function signInAction(rawInput: {
     parsed.data.redirectTo.startsWith("/") &&
     !parsed.data.redirectTo.startsWith("//")
       ? parsed.data.redirectTo
-      : "/app/templates";
+      : "/app";
 
   return ok({
     redirectTo: safeRedirect,

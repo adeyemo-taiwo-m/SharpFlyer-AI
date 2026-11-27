@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   CreditCard,
   Files,
   Home,
   LayoutTemplate,
+  LogIn,
   LogOut,
   Palette,
   Plus,
@@ -105,17 +106,17 @@ export function AppShell({
   initialBalance,
   userEmail,
   accountName,
-  needsOnboarding,
+  isAuthenticated = true,
   children,
 }: {
   initialBalance: number;
   userEmail: string;
   accountName?: string | null;
-  needsOnboarding: boolean;
+  needsOnboarding?: boolean;
+  isAuthenticated?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "/app";
-  const router = useRouter();
   const [creditBalance, setCreditBalance] = React.useState(initialBalance);
   const [autoSaveStatus, setAutoSaveStatus] = React.useState<AutoSaveStatus>("idle");
   const [creditSheetOpen, setCreditSheetOpen] = React.useState(false);
@@ -123,15 +124,11 @@ export function AppShell({
   const { title, backHref, isEditor } = resolvePageTitle(pathname);
   const displayName = accountName?.trim() || userEmail.split("@")[0] || "Account";
   const initials = getInitials(displayName);
-  const isHomeRoute = pathname === "/app";
+  const isHomeRoute = pathname === "/" || pathname === "/app";
 
   const openCreditSheet = React.useCallback(() => {
     setCreditSheetOpen(true);
   }, []);
-
-  React.useEffect(() => {
-    if (needsOnboarding && pathname !== "/app/onboarding") router.replace("/app/onboarding");
-  }, [needsOnboarding, pathname, router]);
 
   return (
     <AppShellContext.Provider
@@ -163,7 +160,7 @@ export function AppShell({
               {DESKTOP_NAV.map((item) => {
                 const Icon = item.icon;
                 const active = item.matchExact
-                  ? pathname === item.href
+                  ? pathname === item.href || (item.href === "/app" && pathname === "/")
                   : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
@@ -192,35 +189,62 @@ export function AppShell({
           </div>
 
           <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background p-2.5">
-            <Link
-              href="/app/settings"
-              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span
-                aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-info-tint text-micro font-semibold text-brand-text"
+            {isAuthenticated ? (
+              <>
+                <Link
+                  href="/app/settings"
+                  className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-info-tint text-micro font-semibold text-brand-text"
+                  >
+                    {initials}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-caption font-semibold text-foreground">
+                      {displayName}
+                    </span>
+                    <span className="truncate text-micro text-muted-foreground" title={userEmail}>
+                      {userEmail}
+                    </span>
+                  </span>
+                </Link>
+                <form action={signOutAction}>
+                  <button
+                    type="submit"
+                    aria-label="Sign out"
+                    title="Sign out"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <LogOut className="size-4" strokeWidth={1.75} />
+                  </button>
+                </form>
+              </>
+            ) : (
+              <Link
+                href="/auth?next=%2Fapp"
+                className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg p-1 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {initials}
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-caption font-semibold text-foreground">
-                  {displayName}
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-info-tint text-micro font-semibold text-brand-text"
+                  >
+                    SF
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-caption font-semibold text-foreground">
+                      Sign in
+                    </span>
+                    <span className="truncate text-micro text-muted-foreground">
+                      Save your flyers
+                    </span>
+                  </span>
                 </span>
-                <span className="truncate text-micro text-muted-foreground" title={userEmail}>
-                  {userEmail}
-                </span>
-              </span>
-            </Link>
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                aria-label="Sign out"
-                title="Sign out"
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <LogOut className="size-4" strokeWidth={1.75} />
-              </button>
-            </form>
+                <LogIn className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+              </Link>
+            )}
           </div>
         </aside>
 
@@ -288,7 +312,7 @@ export function AppShell({
             {MOBILE_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = tab.matchExact
-                ? pathname === tab.href
+                ? pathname === tab.href || (tab.href === "/app" && pathname === "/")
                 : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
               return (
                 <Link

@@ -8,7 +8,7 @@ export default async function AuthPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const resolved = await searchParams;
-  const redirectTo = resolved.next ?? "/app/templates";
+  const redirectTo = resolved.next ?? "/app";
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-10">
