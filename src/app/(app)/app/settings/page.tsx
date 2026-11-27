@@ -9,37 +9,27 @@ import { signOutAction } from "@/app/actions/flyers";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-type ThemeChoice = "light" | "dark" | "system";
+type ThemeChoice = "light";
 
-function applyThemeChoice(theme: ThemeChoice) {
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const isDark = theme === "dark" || (theme === "system" && prefersDark);
-  document.documentElement.classList.toggle("dark", isDark);
-  document.documentElement.dataset.theme = theme;
-  if (theme === "system") {
-    localStorage.removeItem("sharpflyer-theme");
-  } else {
-    localStorage.setItem("sharpflyer-theme", theme);
-  }
+function applyThemeChoice() {
+  document.documentElement.classList.remove("dark");
+  document.documentElement.dataset.theme = "light";
+  localStorage.setItem("sharpflyer-theme", "light");
 }
 
 export default function AccountSettingsPage() {
-  const [theme, setTheme] = React.useState<ThemeChoice>(() => {
-    if (typeof window === "undefined") return "system";
-    const saved = window.localStorage.getItem("sharpflyer-theme");
-    return saved === "light" || saved === "dark" ? saved : "system";
-  });
+  const [theme, setTheme] = React.useState<ThemeChoice>("light");
   const [message, setMessage] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [deleting, setDeleting] = React.useState(false);
 
   function handleThemeChange(value: string) {
-    if (value === "light" || value === "dark" || value === "system") {
-      setTheme(value);
-      applyThemeChoice(value);
+    if (value === "light") {
+      setTheme("light");
+      applyThemeChoice();
       setMessage(null);
       setError(null);
-      void updateThemeAction(value).then((result) => {
+      void updateThemeAction("light").then((result) => {
         if (!result.ok) setError(result.error.message);
         else setMessage("Theme preference saved.");
       });
@@ -80,8 +70,6 @@ export default function AccountSettingsPage() {
             className="bg-background"
           >
             <ToggleGroupItem value="light">Light</ToggleGroupItem>
-            <ToggleGroupItem value="dark">Dark</ToggleGroupItem>
-            <ToggleGroupItem value="system">System</ToggleGroupItem>
           </ToggleGroup>
         </div>
       </section>

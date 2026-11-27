@@ -139,7 +139,7 @@ export class CoreRepository {
       business_name_default: input.business_name_default ?? null,
       business_type: input.business_type ?? null,
       onboarding_state: input.onboarding_state ?? "not_started",
-      theme_preference: input.theme_preference ?? "system",
+      theme_preference: input.theme_preference ?? "light",
       // Trigger protect_profile_privileged_columns enforces false for non-service-role
       is_admin: isService ? Boolean(input.is_admin) : false,
       starter_credits_granted: isService ? Boolean(input.starter_credits_granted) : false,
